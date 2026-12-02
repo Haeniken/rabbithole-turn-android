@@ -104,6 +104,10 @@ class Application : android.app.Application() {
     override fun onCreate() {
         Log.i(TAG, USER_AGENT)
         super.onCreate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && android.app.Application.getProcessName().endsWith(":vk_login")) {
+            android.webkit.WebView.setDataDirectorySuffix("vk_login")
+            return // This process owns only the temporary VK login browser.
+        }
         DynamicColors.applyToActivitiesIfAvailable(this)
         rootShell = RootShell(applicationContext)
         toolsInstaller = ToolsInstaller(applicationContext, rootShell)
@@ -140,6 +144,9 @@ class Application : android.app.Application() {
         // Load wg-go library BEFORE creating TurnProxyManager to avoid UnsatisfiedLinkError
         com.wireguard.android.util.SharedLibraryLoader.loadSharedLibrary(applicationContext, "wg-go")
         turnProxyManager = TurnProxyManager(applicationContext, connectionStateMachine)
+        TurnBackend.setVkAccountExpiredHandler { generation ->
+            com.wireguard.android.turn.VkAccountActions.onSessionRejected(applicationContext, generation)
+        }
         GoBackend.setVpnServiceLifecycleCallback { reason ->
             turnProxyManager.onVpnServiceTerminated(reason)
             SharingController.onVpnStateChanged()

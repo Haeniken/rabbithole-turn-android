@@ -943,7 +943,7 @@ var currentTurnRuntime *turnRuntime
 var turnMutex sync.Mutex
 
 //export wgTurnProxyStart
-func wgTurnProxyStart(peerAddrC *C.char, vklinkC *C.char, modeC *C.char, n C.int, udp C.int, listenAddrC *C.char, turnIpC *C.char, turnPortC C.int, peerTypeC *C.char, streamsPerCredC C.int, watchdogTimeoutC C.int, useWrapC C.int, wrapKeyHexC *C.char, captchaProfileJSONC *C.char, detailedDiagnosticsC C.int, networkHandleC C.longlong) int32 {
+func wgTurnProxyStart(peerAddrC *C.char, vklinkC *C.char, modeC *C.char, n C.int, udp C.int, listenAddrC *C.char, turnIpC *C.char, turnPortC C.int, peerTypeC *C.char, streamsPerCredC C.int, watchdogTimeoutC C.int, useWrapC C.int, wrapKeyHexC *C.char, captchaProfileJSONC *C.char, vkAccountJSONC *C.char, detailedDiagnosticsC C.int, networkHandleC C.longlong) int32 {
 	// Refresh process-local networking without treating an ordinary start as a
 	// physical path change. Only the explicit JNI notification marks active TURN
 	// credential slots as potentially quota-saturated.
@@ -1048,7 +1048,7 @@ func wgTurnProxyStart(peerAddrC *C.char, vklinkC *C.char, modeC *C.char, n C.int
 		}
 	}
 
-	if mode != "vk_link" {
+	if mode != "vk_link" && mode != "vk_account" {
 		turnLog("[PROXY] Unsupported credential mode: %s", mode)
 		return -1
 	}
@@ -1057,10 +1057,19 @@ func wgTurnProxyStart(peerAddrC *C.char, vklinkC *C.char, modeC *C.char, n C.int
 	if idx := strings.IndexAny(link, "/?#"); idx != -1 {
 		link = link[:idx]
 	}
-	turnLog("[PROXY] Using VK Link credentials")
-	fetcher := fetchVkCreds
-	poolKey := fmt.Sprintf("%s|%s|%d|%d", mode, link, int(n), streamsPerCredential)
-	credPool := getCredentialPool(poolKey, link, int(n), streamsPerCredential, fetcher)
+	var credPool *credentialPool
+	if mode == "vk_account" {
+		session, err := parseVKAccountSession(C.GoString(vkAccountJSONC))
+		if err != nil {
+			return -9001
+		}
+		turnLog("[PROXY] Using protected VK account session")
+		credPool = vkAccountPool(session, link, newVKAccountMinter(session))
+	} else {
+		turnLog("[PROXY] Using anonymous VK Link credentials")
+		poolKey := fmt.Sprintf("%s|%s|%d|%d", mode, link, int(n), streamsPerCredential)
+		credPool = getCredentialPool(poolKey, link, int(n), streamsPerCredential, fetchVkCreds)
+	}
 	getCreds := func(ctx context.Context, streamID int) (*credentialLease, error) {
 		return credPool.acquire(ctx, streamID)
 	}

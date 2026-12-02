@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vk_account_title">Войти в VK</string>
+    <string name="vk_account_login_required">Требуется вход в VK</string>
+    <string name="vk_account_login_help">Войдите на странице VK. Если включена двухфакторная авторизация, введите код подтверждения, который запросит VK. Пароль и код не передаются серверам «Кроличьей норы».</string>
+    <string name="vk_account_notification">Откройте, чтобы войти в VK и продолжить подключение.</string>
+    <string name="vk_account_logout">Выйти из VK</string>
+    <string name="vk_account_logout_confirm">Выйти из аккаунта и остановить активное TURN-подключение? При следующем подключении потребуется войти снова.</string>
+    <string name="vk_account_logout_failed">Не удалось завершить выход. Попробуйте ещё раз.</string>
+    <string name="vk_account_signed_in">Вход выполнен. Сессия защищённо хранится на этом устройстве.</string>
+    <string name="vk_account_signed_out">Вход откроется при подключении. Двухфакторная авторизация поддерживается.</string>
+    <string name="vk_account_reconnect">Вход в VK выполнен. Подключитесь снова, чтобы возобновить соединение.</string>
+</resources>

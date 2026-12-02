@@ -31,7 +31,7 @@ internal fun classifyLogGroup(tag: String, message: String): LogGroupKind {
             "geosite",
             "ru-direct",
         ) -> LogGroupKind.ROUTING
-        searchable.containsAny("turn", "captcha", "coturn", "webview") -> LogGroupKind.TURN
+        searchable.containsAny("turn", "captcha", "coturn", "webview", "vkaccount") -> LogGroupKind.TURN
         tag == "WireGuard/Application" ||
             tag == "AndroidRuntime" ||
             searchable.containsAny("settingsactivity", "logvieweractivity", "rabbithole/application") -> LogGroupKind.APP

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vk_account_title">Sign in to VK</string>
+    <string name="vk_account_login_required">VK sign-in required</string>
+    <string name="vk_account_login_help">Sign in on the VK page. If two-factor authentication is enabled, enter the confirmation code requested by VK. Your password and code are not sent to Rabbit Hole servers.</string>
+    <string name="vk_account_notification">Open to sign in to VK and continue connecting.</string>
+    <string name="vk_account_logout">Sign out of VK</string>
+    <string name="vk_account_logout_confirm">Sign out and stop the active TURN connection? You will need to sign in again the next time you connect.</string>
+    <string name="vk_account_logout_failed">Could not complete sign-out. Please try again.</string>
+    <string name="vk_account_signed_in">Signed in. The session is stored securely on this device.</string>
+    <string name="vk_account_signed_out">Sign-in will open when you connect. Two-factor authentication is supported.</string>
+    <string name="vk_account_reconnect">VK sign-in completed. Connect again to resume the tunnel.</string>
+</resources>

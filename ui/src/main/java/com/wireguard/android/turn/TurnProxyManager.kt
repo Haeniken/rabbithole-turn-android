@@ -312,20 +312,24 @@ class TurnProxyManager(
                 Log.d(TAG, "Detailed TURN diagnostics: ${if (detailedDiagnostics) "enabled" else "disabled"}")
                 Log.d(TAG, "TURN transport: ${describeTransportMode(turnTransportMode)}")
                 connectionStateMachine.transition(session, ConnectionStateMachine.Phase.AUTHORIZING)
+                val accountSession = com.wireguard.android.activity.VkAccountCoordinator.obtain(context)
+                if (accountSession.isEmpty()) return@withContext TurnStartResult.Failure(-9001, context.getString(com.wireguard.android.R.string.vk_account_login_required))
+                if (userInitiatedStop || activeSession != session || !currentCoroutineContext().isActive) return@withContext TurnStartResult.Cancelled
                 connectionStateMachine.transition(session, ConnectionStateMachine.Phase.CONNECTING_TRANSPORT)
 
                 val ret = TurnBackend.wgTurnProxyStart(
-                    settings.peer, settings.vkLink, "vk_link", settings.streams,
+                    settings.peer, settings.vkLink, "vk_account", settings.streams.coerceAtMost(16),
                     turnTransportMode,
                     "127.0.0.1:${settings.localPort}",
                     settings.turnIp,
                     settings.turnPort,
                     settings.peerType,
-                    settings.streamsPerCred,
+                    10, // Logged-in VK accounts have a quota per relay, not per token.
                     settings.watchdogTimeout,
                     if (settings.useWrap) 1 else 0,
                     settings.wrapKeyHex,
                     CaptchaBrowserProfile.get(context).toJson(),
+                    org.json.JSONObject(accountSession).put("generation", session.generation).toString(),
                     if (detailedDiagnostics) 1 else 0,
                     networkHandle
                 )
@@ -376,6 +380,7 @@ class TurnProxyManager(
             if (expectedSession != null && session != expectedSession) return@withContext
 
             userInitiatedStop = true
+            com.wireguard.android.activity.VkAccountCoordinator.cancelActive()
             activeSession = null
             activeSettings = null
             lastKnownNetwork = null

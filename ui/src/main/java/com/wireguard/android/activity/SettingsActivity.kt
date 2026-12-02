@@ -131,7 +131,7 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             super.onCreatePreferences(savedInstanceState, rootKey)
-            preferenceScreen.initialExpandedChildrenCount = 7
+            preferenceScreen.initialExpandedChildrenCount = 8
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || QuickTileService.isAdded) {
                 val quickTile = preferenceManager.findPreference<Preference>("quick_tile")
@@ -182,6 +182,44 @@ class SettingsActivity : AppCompatActivity() {
             }
             configureApplicationUpdate()
             configureKernelModulePreference()
+            preferenceManager.findPreference<Preference>("vk_account")?.setOnPreferenceClickListener {
+                lifecycleScope.launch {
+                    val context = requireContext()
+                    val session = withContext(Dispatchers.IO) { com.wireguard.android.turn.VkAccountStore(context).load() }
+                    if (session != null) {
+                        MaterialAlertDialogBuilder(context).setTitle(R.string.vk_account_logout)
+                            .setMessage(R.string.vk_account_logout_confirm)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.vk_account_logout) { _, _ ->
+                                lifecycleScope.launch {
+                                    try { com.wireguard.android.turn.VkAccountActions.logout(context) }
+                                    catch (_: Exception) { Toast.makeText(context, R.string.vk_account_logout_failed, Toast.LENGTH_LONG).show() }
+                                    refreshVkAccount()
+                                }
+                            }.show()
+                    } else {
+                        withContext(Dispatchers.IO) { VkAccountCoordinator.obtain(context) }
+                        refreshVkAccount()
+                    }
+                }
+                true
+            }
+        }
+
+        override fun onResume() {
+            super.onResume()
+            refreshVkAccount()
+        }
+
+        private fun refreshVkAccount() {
+            val preference = preferenceManager.findPreference<Preference>("vk_account") ?: return
+            lifecycleScope.launch {
+                val context = context ?: return@launch
+                val signedIn = withContext(Dispatchers.IO) { com.wireguard.android.turn.VkAccountStore(context).load() != null }
+                if (!isAdded) return@launch
+                preference.setTitle(if (signedIn) R.string.vk_account_logout else R.string.vk_account_title)
+                preference.setSummary(if (signedIn) R.string.vk_account_signed_in else R.string.vk_account_signed_out)
+            }
         }
 
         private fun configureApplicationUpdate() {

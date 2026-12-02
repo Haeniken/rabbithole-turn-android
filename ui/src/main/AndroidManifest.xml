@@ -94,6 +94,16 @@
             android:parentActivityName=".activity.MainActivity"
             android:theme="@style/RabbitScreenTheme" />
 
+        <activity android:name=".activity.VkLoginActivity"
+            android:exported="false" android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/RabbitScreenTheme" />
+        <activity android:name=".activity.VkIsolatedLoginActivity"
+            android:exported="false" android:excludeFromRecents="true"
+            android:process=":vk_login"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/RabbitScreenTheme" />
+
         <activity
             android:name=".activity.TunnelCreatorActivity"
             android:label="@string/create_activity_title"

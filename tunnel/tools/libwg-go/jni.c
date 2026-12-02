@@ -16,7 +16,7 @@ extern int wgGetSocketV4(int handle);
 extern int wgGetSocketV6(int handle);
 extern char *wgGetConfig(int handle);
 extern char *wgVersion();
-extern int wgTurnProxyStart(const char *peer_addr, const char *vklink, const char *mode, int n, int udp, const char *listen_addr, const char *turn_ip, int turn_port, const char *peer_type, int streams_per_cred, int watchdog_timeout, int use_wrap, const char *wrap_key_hex, const char *captcha_profile_json, int detailed_diagnostics, long long network_handle);
+extern int wgTurnProxyStart(const char *peer_addr, const char *vklink, const char *mode, int n, int udp, const char *listen_addr, const char *turn_ip, int turn_port, const char *peer_type, int streams_per_cred, int watchdog_timeout, int use_wrap, const char *wrap_key_hex, const char *captcha_profile_json, const char *vk_account_json, int detailed_diagnostics, long long network_handle);
 extern int wgTurnProxyHandover(long long network_handle);
 extern void wgTurnProxyStop();
 extern void wgNotifyNetworkChange();
@@ -48,6 +48,8 @@ static jclass turn_backend_class_global = NULL;
 static jmethodID on_captcha_required_method = NULL;
 static jmethodID read_credential_cache_method = NULL;
 static jmethodID write_credential_cache_method = NULL;
+static jmethodID vk_account_expired_method = NULL;
+extern void wgClearVKAccountPools();
 
 
 // Helper to update the cached Network object
@@ -132,6 +134,7 @@ JNIEXPORT void JNICALL Java_com_wireguard_android_backend_TurnBackend_wgSetVpnSe
 			jclass tb_class = (*env)->FindClass(env, "com/wireguard/android/backend/TurnBackend");
 			if (tb_class) {
 				turn_backend_class_global = (*env)->NewGlobalRef(env, tb_class);
+				vk_account_expired_method = (*env)->GetStaticMethodID(env, turn_backend_class_global, "onVkAccountExpired", "(J)V");
 				on_captcha_required_method = (*env)->GetStaticMethodID(env, turn_backend_class_global, "onCaptchaRequired", "(Ljava/lang/String;)Ljava/lang/String;");
 				read_credential_cache_method = (*env)->GetStaticMethodID(env, turn_backend_class_global, "readCredentialCache", "(Ljava/lang/String;)Ljava/lang/String;");
 				write_credential_cache_method = (*env)->GetStaticMethodID(env, turn_backend_class_global, "writeCredentialCache", "(Ljava/lang/String;Ljava/lang/String;)Z");
@@ -349,7 +352,7 @@ JNIEXPORT jstring JNICALL Java_com_wireguard_android_backend_GoBackend_wgVersion
 	return ret;
 }
 
-JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_TurnBackend_wgTurnProxyStart(JNIEnv *env, jclass c, jstring peer_addr, jstring vklink, jstring mode, jint n, jint useUdp, jstring listen_addr, jstring turn_ip, jint turn_port, jstring peer_type, jint streams_per_cred, jint watchdog_timeout, jint use_wrap, jstring wrap_key_hex, jstring captcha_profile_json, jint detailed_diagnostics, jlong network_handle)
+JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_TurnBackend_wgTurnProxyStart(JNIEnv *env, jclass c, jstring peer_addr, jstring vklink, jstring mode, jint n, jint useUdp, jstring listen_addr, jstring turn_ip, jint turn_port, jstring peer_type, jint streams_per_cred, jint watchdog_timeout, jint use_wrap, jstring wrap_key_hex, jstring captcha_profile_json, jstring vk_account_json, jint detailed_diagnostics, jlong network_handle)
 {
 	const char *peer_addr_jni = (*env)->GetStringUTFChars(env, peer_addr, 0);
 	const char *vklink_jni = (*env)->GetStringUTFChars(env, vklink, 0);
@@ -358,6 +361,7 @@ JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_TurnBackend_wgTurnProx
 	const char *turn_ip_jni = (*env)->GetStringUTFChars(env, turn_ip, 0);
 	const char *peer_type_jni = (*env)->GetStringUTFChars(env, peer_type, 0);
 	const char *wrap_key_hex_jni = (*env)->GetStringUTFChars(env, wrap_key_hex, 0);
+	const char *vk_account_json_jni = (*env)->GetStringUTFChars(env, vk_account_json, 0);
 	const char *captcha_profile_json_jni = (*env)->GetStringUTFChars(env, captcha_profile_json, 0);
 
 	// Duplicate strings to avoid MTE issues with JNI-tagged pointers during Go execution
@@ -368,11 +372,12 @@ JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_TurnBackend_wgTurnProx
 	char *turn_ip_str = turn_ip_jni ? strdup(turn_ip_jni) : NULL;
 	char *peer_type_str = peer_type_jni ? strdup(peer_type_jni) : NULL;
 	char *wrap_key_hex_str = wrap_key_hex_jni ? strdup(wrap_key_hex_jni) : NULL;
+	char *vk_account_json_str = vk_account_json_jni ? strdup(vk_account_json_jni) : NULL;
 	char *captcha_profile_json_str = captcha_profile_json_jni ? strdup(captcha_profile_json_jni) : NULL;
 
 	update_current_network(env, network_handle);
 
-	int ret = wgTurnProxyStart(peer_addr_str, vklink_str, mode_str, (int)n, (int)useUdp, listen_addr_str, turn_ip_str, (int)turn_port, peer_type_str, (int)streams_per_cred, (int)watchdog_timeout, (int)use_wrap, wrap_key_hex_str, captcha_profile_json_str, (int)detailed_diagnostics, (long long)network_handle);
+	int ret = wgTurnProxyStart(peer_addr_str, vklink_str, mode_str, (int)n, (int)useUdp, listen_addr_str, turn_ip_str, (int)turn_port, peer_type_str, (int)streams_per_cred, (int)watchdog_timeout, (int)use_wrap, wrap_key_hex_str, captcha_profile_json_str, vk_account_json_str, (int)detailed_diagnostics, (long long)network_handle);
 
 	(*env)->ReleaseStringUTFChars(env, peer_addr, peer_addr_jni);
 	(*env)->ReleaseStringUTFChars(env, vklink, vklink_jni);
@@ -391,6 +396,8 @@ JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_TurnBackend_wgTurnProx
 	free(peer_type_str);
 	free(wrap_key_hex_str);
 	free(captcha_profile_json_str);
+	if (vk_account_json_str) { memset(vk_account_json_str, 0, strlen(vk_account_json_str)); free(vk_account_json_str); }
+	(*env)->ReleaseStringUTFChars(env, vk_account_json, vk_account_json_jni);
 
 	return ret;
 }
@@ -683,4 +690,20 @@ const char* requestCaptcha(const char* redirect_uri)
 	__android_log_print(ANDROID_LOG_INFO, "WireGuard/JNI",
 		"requestCaptcha: returning %s", result ? "token" : "NULL");
 	return result;
+}
+
+void notifyVKAccountExpired(long long generation)
+{
+    int attached = 0;
+    JNIEnv *env = credential_cache_env(&attached);
+    if (!env) return;
+    if (vk_account_expired_method && turn_backend_class_global)
+        (*env)->CallStaticVoidMethod(env, turn_backend_class_global, vk_account_expired_method, (jlong)generation);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    if (attached) (*java_vm)->DetachCurrentThread(java_vm);
+}
+
+JNIEXPORT void JNICALL Java_com_wireguard_android_backend_TurnBackend_wgClearVKAccountPools(JNIEnv *env, jclass c)
+{
+    wgClearVKAccountPools();
 }

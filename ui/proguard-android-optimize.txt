@@ -40,4 +40,5 @@
     public static java.lang.String onCaptchaRequired(java.lang.String);
     public static java.lang.String readCredentialCache(java.lang.String);
     public static boolean writeCredentialCache(java.lang.String, java.lang.String);
+    public static void onVkAccountExpired(long);
 }

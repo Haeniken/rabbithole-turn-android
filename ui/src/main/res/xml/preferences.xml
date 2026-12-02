@@ -46,6 +46,11 @@
         android:singleLineTitle="false"
         android:summary="@string/log_viewer_pref_summary"
         android:title="@string/log_viewer_pref_title" />
+    <Preference
+        android:key="vk_account"
+        android:layout="@layout/rabbit_preference"
+        android:singleLineTitle="false"
+        android:title="@string/vk_account_title" />
     <CheckBoxPreference
         android:defaultValue="false"
         android:key="detailed_diagnostics"
