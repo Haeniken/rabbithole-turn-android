@@ -292,6 +292,7 @@ class TunnelManager(
         }
         val requestedStart = targetState == Tunnel.State.UP
         val requestedStop = targetState == Tunnel.State.DOWN
+        if (requestedStop) com.wireguard.android.activity.VkAccountCoordinator.cancelActive()
 
         if (targetState == tunnel.state && !(requestedStop && pendingConnection)) {
             if (!requestedStart) return@withContext targetState

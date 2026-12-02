@@ -31,12 +31,12 @@ The project is developed as a separate application with package name `com.rabbit
 - `proxy_v2`, `proxy_v1`, and direct TURN relay transport modes;
 - TURN/UDP enabled by default with automatic fallback to compatible TURN/TCP;
 - optional WRAP payload protection;
-- TURN credential acquisition from a call link;
-- encrypted cross-run caching of verified TURN credentials, refreshed using
-  VK's actual expiry with a 30-minute safety margin;
+- VK account sign-in on VK ID pages, including OTP and two-factor authentication;
+- authenticated TURN credential acquisition from a call link;
+- protected cross-run storage of the VK session, with sign-in requested again when it expires;
 - automatic CAPTCHA handling with a persistent browser profile and a system
   notification for manual verification;
-- per-user configuration subscriptions, refreshed every 12 hours or manually;
+- per-user configuration subscriptions, refreshed every hour or manually;
 - service-side subscription and connection-key revocation;
 - managed direct routing for Russian networks and domains when explicitly requested by a profile;
 - automatic initial download and daily refresh of `geoip.dat` and `geosite.dat`;
@@ -58,6 +58,15 @@ Stable builds are published on the [Releases](https://github.com/Haeniken/rabbit
 Permanent direct link to the current APK: [rabbit-hole-latest.apk](https://github.com/Haeniken/rabbithole-turn-android/releases/latest/download/rabbit-hole-latest.apk).
 
 Android must allow the application to install APK updates from this source. Every public release must use the same release signing key. A locally installed debug build uses a different certificate and must be removed before installing the first public release.
+
+## VK sign-in
+
+The first TURN connection opens the VK sign-in page. Complete any confirmation
+requested by VK on that page. Passwords and confirmation codes are not sent to
+the bot or VPN servers. The session is stored securely on the device and reused
+while VK accepts it. Settings provides a **Sign out of VK** action. If the session
+expires, the app requests sign-in again and resumes the connection unless it
+was cancelled.
 
 ## Adding a connection
 

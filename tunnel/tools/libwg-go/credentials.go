@@ -127,14 +127,16 @@ type credentialPoolEntry struct {
 type credentialPool struct {
 	mu sync.Mutex
 
-	link       string
-	perSlot    int
-	baseSlots  int
-	entries    []credentialPoolEntry
-	fetch      fetchFunc
-	cache      credentialCacheBackend
-	cacheKey   string
-	cacheDirty bool
+	link           string
+	perSlot        int
+	baseSlots      int
+	entries        []credentialPoolEntry
+	fetch          fetchFunc
+	fetchSlot      func(context.Context, string, int) (string, string, string, error)
+	authGeneration *atomic.Int64
+	cache          credentialCacheBackend
+	cacheKey       string
+	cacheDirty     bool
 }
 
 type credentialLease struct {
@@ -209,7 +211,7 @@ func (l *credentialLease) recordTransportError() {
 }
 
 func (p *credentialPool) holdsLocked(slot int, creds TurnCredentials) bool {
-	return slot >= 0 && slot < len(p.entries) && p.entries[slot].creds.Username == creds.Username && p.entries[slot].creds.Password == creds.Password
+	return slot >= 0 && slot < len(p.entries) && p.entries[slot].creds.Username == creds.Username && p.entries[slot].creds.Password == creds.Password && p.entries[slot].creds.ServerAddr == creds.ServerAddr
 }
 
 type credentialPoolUnavailableError struct {
@@ -388,7 +390,13 @@ func (p *credentialPool) acquire(ctx context.Context, streamID int) (*credential
 		p.mu.Unlock()
 
 		credentialLog("[Auth] Fetching fresh credentials for slot %d", target)
-		user, pass, addr, err := serializeFetch(ctx, p.link, p.fetch)
+		fetch := p.fetch
+		if p.fetchSlot != nil {
+			fetch = func(ctx context.Context, link string) (string, string, string, error) {
+				return p.fetchSlot(ctx, link, target)
+			}
+		}
+		user, pass, addr, err := serializeFetch(ctx, p.link, fetch)
 		usableUntil := credentialUsableUntil(user, time.Now())
 		if err == nil && (user == "" || pass == "" || addr == "" || !time.Now().Before(usableUntil)) {
 			err = errors.New("new TURN credentials are incomplete or expire too soon")
@@ -525,6 +533,12 @@ func (p *credentialPool) markSaturated(slot int, creds TurnCredentials) time.Dur
 func (p *credentialPool) markActiveForNetworkChange() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.authGeneration != nil {
+		// Account mode has fixed per-relay quotas and no independent reserve
+		// identity. Keep its explicit lease counts; quarantine only on a real
+		// 486, so a successful old-network cleanup does not stall it for 11 min.
+		return 0
+	}
 	marked := 0
 	for i := range p.entries {
 		e := &p.entries[i]

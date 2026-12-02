@@ -54,7 +54,7 @@ jobs:
 
       - name: Test credential cache and cancellable fetch queue
         working-directory: tunnel/tools/libwg-go
-        run: go test -race credentials.go credential_cache.go credentials_test.go credential_cache_test.go credential_fetch_test.go
+        run: go test -race credentials.go credential_cache.go vk_account.go credentials_test.go credential_cache_test.go credential_fetch_test.go vk_account_test.go
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable

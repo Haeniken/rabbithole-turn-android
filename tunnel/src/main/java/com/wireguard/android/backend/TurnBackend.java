@@ -221,6 +221,7 @@ public final class TurnBackend {
             int useWrap,
             String wrapKeyHex,
             String captchaProfileJson,
+            String vkAccountJson,
             int detailedDiagnostics,
             long networkHandle
     );
@@ -230,4 +231,17 @@ public final class TurnBackend {
     public static native String wgGetNetworkDnsServers(long networkHandle);
 
     private static final String TAG = "WireGuard/TurnBackend";
+
+    private static volatile java.util.function.LongConsumer vkAccountExpiredHandler;
+
+    public static void setVkAccountExpiredHandler(java.util.function.LongConsumer handler) {
+        vkAccountExpiredHandler = handler;
+    }
+
+    public static void onVkAccountExpired(long generation) {
+        final java.util.function.LongConsumer handler = vkAccountExpiredHandler;
+        if (handler != null) handler.accept(generation);
+    }
+
+    public static native void wgClearVKAccountPools();
 }
